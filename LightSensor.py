@@ -2,6 +2,7 @@ import multiprocessing
 import threading
 import time
 from contextlib import contextmanager
+import tkinter as tk
 
 import numpy as np
 import labquest as lq
@@ -26,8 +27,24 @@ class SensorManager:
 
     @property
     def _ready(self):
-        while not self.ready_flag.is_set():
-            time.sleep(1e-6)
+        window = None
+        end_thread_var = tk.BooleanVar(value=False)
+        if not self.ready_flag.is_set():
+            window = tk.Toplevel()
+            window.protocol("WM_DELETE_WINDOW", lambda: window.destroy() if end_thread_var.get() else None)
+            tk.Label(window, text=f'LabQuest not connected!\nWaiting to connect').grid()
+            tk.Button(window, text='Stop Test', command=lambda: end_thread_var.set(True)).grid()
+            window.grab_set()
+            window.update_idletasks()
+        try:
+            while not self.ready_flag.is_set():
+                time.sleep(0.01)
+                if end_thread_var.get():
+                    raise InterruptedError(f'User stopped trying to read')
+        finally:
+            pass
+            if window is not None and window.winfo_exists():
+                window.destroy()
         
     @contextmanager
     def record(self):
@@ -77,8 +94,8 @@ def open_labquest(exit_flag: threading.Event):
                 break
             ls = lq.LabQuest()
             state = ls.open()
-            print(f'Trying to Open {state}')
-            time.sleep(0.1)
+            #print(f'Trying to Open {state}')
+            time.sleep(0.5)
         print(f'LabQuest Open')
         ls.select_sensors(ch1="lq_sensor")
         ls.start(period = 0.01)

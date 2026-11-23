@@ -246,12 +246,12 @@ class TestResultsPage(BasePage):
         self.results_tree = ttk.Treeview(self.input_frame, columns=('Value',), show='tree headings')
         
         self.results_tree.heading("#0", text="Input", anchor="w")
-        self.results_tree.column("#0", minwidth=200)
+        self.results_tree.column("#0", minwidth=75, width=75)
         self.results_tree.pack(side=tk.TOP, expand=True, fill=tk.BOTH)
 
         for i, header in enumerate(('Value',)):
             self.results_tree.heading(header, text=header)
-            self.results_tree.column(i, width=100, minwidth=100)
+            self.results_tree.column(i, width=75, minwidth=75)
 
         create_frame(kwargs)
 

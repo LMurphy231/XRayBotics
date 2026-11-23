@@ -74,8 +74,8 @@ class RobotCom(RPC):
         self.logger.info('Connecting to Farino FR5')
         RPC.__init__(self, ip)
         #self.offset_add("Gravity", drx = 10)
-        #while not self.is_connected():
-        #    time.sleep(1)
+        while not self.is_connected():
+            time.sleep(1)
             #self.reconnect()
         print('started')
         self.set_end_effector_frame()
@@ -157,6 +157,8 @@ class RobotCom(RPC):
         #return self.is_conect
         try:
             err, err = self.GetSDKComState()
+            if err:
+                raise ConnectionError
             return True
         except:
             return False
@@ -355,9 +357,11 @@ class RobotCom(RPC):
             return event, result_var
         
         threading.Thread(target=self.update_live_plots_during_movement, args=(event,), daemon=True, name='UpdateLivePlotters').start()
-        
-        result = funct()
-        self.update_live_plots()
+        try:
+            result = funct()
+            self.update_live_plots()
+        except:
+            result = -1
         if result:
             result = self._prompt_error_window(funct, event, pos, result)
 
@@ -488,6 +492,7 @@ class RobotCom(RPC):
         self.StopMove()
 
     def _prompt_error_window(self, funct:object, event:threading.Event, pos:np.ndarray, errorcode=None):
+        
         pkg = self.GetRobotRealTimeState()
         state = self.GetRobotEmergencyStopState()
         # Create popup window
@@ -629,8 +634,7 @@ class RobotCom(RPC):
         plotter.plot_robot(self.DH, joint_pos)
 
     def plot_new_position(self, new_pos, plotter: plt.Plotter, name='Estimated Next Position', color='orange', is_joint=False, in_degrees=True):
-        
-        
+        return
         if not self.is_connected() or any(self.monitored_threads):
             if is_joint:
                 new_joint_pos = np.deg2rad(new_pos) if in_degrees else new_pos

@@ -401,8 +401,10 @@ class Plotter:
         handles, labels = self.ax.get_legend_handles_labels()
         
         if sorted_labels:
-            handles, labels = zip(*sorted(zip(handles, labels), key=lambda x: x[-1]))
+            handles, labels = zip(*[(handle, label) for handle, label in sorted(zip(handles, labels), key=lambda x: x[-1]) if handle.get_visible()])
 
+
+        
         self.ax.legend(handles, labels)
         self.canvas.draw_idle()   
 
@@ -532,9 +534,9 @@ class Plotter:
 
         return plot_line, scatter_line
 
-    def plot_shape(self, points, existing_line=None, label='shape'):
+    def plot_shape(self, points, existing_line=None, label='shape', **kwargs):
         points = [[tuple(point) for point in points],]
-        square = Poly3DCollection(points, label=label)
+        square = Poly3DCollection(points, label=label, **kwargs)
         return self.add_collection3d(square, existing_line=existing_line)
 
     def plot_path(self, path_name, points, origin=np.array([0.0, 0.0, 0.0]), label='path'):
@@ -556,7 +558,7 @@ class Plotter:
 
     def display_light_field(self, x1, x2, y1, y2, gantry_angle, collimator_angle, origin=np.array([0,0,0])):
 
-        rotation_matrix =rotate(Rx(np.deg2rad(gantry_angle)), Rz(np.deg2rad(collimator_angle)))
+        rotation_matrix =rotate(Ry(np.deg2rad(gantry_angle)), Rz(np.deg2rad(collimator_angle)))
         p1 = rotate_point(np.array([-x1, -y1, 0.0]), rotation_matrix) + origin
         p2 = rotate_point(np.array([x2, -y1, 0.0]) , rotation_matrix) + origin
         p3 = rotate_point(np.array([x2, y2, 0.0])  , rotation_matrix) + origin
@@ -564,7 +566,7 @@ class Plotter:
 
         light_field_artist = self.lines.get('light field', None)
         
-        light_field_artist = self.plot_shape([p1, p2, p3, p4], existing_line=light_field_artist, label='Light Field')
+        light_field_artist = self.plot_shape([p1, p2, p3, p4], existing_line=light_field_artist, label='Light Field', color='yellow', alpha=0.5)
 
         self.lines['light field'] = light_field_artist
 
