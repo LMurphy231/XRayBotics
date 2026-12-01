@@ -9,7 +9,7 @@ except:
 from labquest import LabQuest 
 try:
     #import GUI
-    from GUI_remade import RobotCommunicator, LightSensor, TestData
+    from GUI import RobotCommunicator, LightSensor, TestData
 except:
     pass
 

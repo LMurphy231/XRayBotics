@@ -430,9 +430,9 @@ class TestPage(BasePage):
         self.option_sections = []
 
         self.vars:dict[str, tk.Variable] = {}
-        self._default_settings()
+        self.default_settings()
         self.build()
-        self._update_test_demo()
+        self.update_test_demo()
     
     def build(self):
         self.page_frame = tk.PanedWindow(self.root, orient='horizontal', sashwidth=15, height=500)
@@ -582,10 +582,10 @@ class TestPage(BasePage):
             self.results_page.hide()
             self.show()
             
-    def _default_settings(self):
+    def default_settings(self):
         pass
             
-    def _update_test_demo(self):
+    def update_test_demo(self):
         return None
 
 class GravityTest(TestPage):
@@ -605,7 +605,7 @@ class GravityTest(TestPage):
         results_page = GravityTestResultsPage(_root)
         TestPage.__init__(self, name, _root, robot, ls, opts, description=description, results_page=results_page)
     
-    def _default_settings(self):
+    def default_settings(self):
 
         section = 'tests.gravity.path'
         self.option_sections.append(section)
@@ -632,7 +632,7 @@ class GravityTest(TestPage):
             
             tk.Label(path_frame, text=f'{option.display_name}:').grid(row=i, column=0)
             tk.Label(path_frame, textvariable=option.var).grid(row=i, column=1)
-            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self._update_test_demo()), 'write', None))
+            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self.update_test_demo()), 'write', None))
 
 
 
@@ -641,7 +641,7 @@ class GravityTest(TestPage):
 
         return paramter_frame
 
-    def _update_test_demo(self):
+    def update_test_demo(self):
 
         try:
             section = 'tests.gravity.path'
@@ -706,7 +706,7 @@ class CollimatorTest(TestPage):
         results_page = CollimatorTestResultsPage(_root)
         TestPage.__init__(self, name, _root, robot, ls, opts, description=description, results_page=results_page)
     
-    def _default_settings(self):
+    def default_settings(self):
         section = 'linac.jaws'
         self.opts.add_option(section, 'x1', 10.0  , tk.DoubleVar() , display_name='X1', min_value=0.0, max_value=500.0, units='mm' , description='X1 length of light field at 100 cm')
         self.opts.add_option(section, 'x2', 10.0  , tk.DoubleVar() , display_name='X2', min_value=0.0, max_value=500.0, units='mm' , description='X2 length of light field at 100 cm')
@@ -747,7 +747,7 @@ class CollimatorTest(TestPage):
             
             tk.Label(jaw_frame, text=f'{option.display_name}:').grid(row=i, column=0)
             tk.Label(jaw_frame, textvariable=option.var).grid(row=i, column=1)
-            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self._update_test_demo()), 'write', None))
+            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self.update_test_demo()), 'write', None))
 
         path_frame = tk.Frame(paramter_frame)
         path_frame.grid(row=0, column=1) 
@@ -759,7 +759,7 @@ class CollimatorTest(TestPage):
             
             tk.Label(path_frame, text=f'{option.display_name}:').grid(row=i, column=0)
             tk.Label(path_frame, textvariable=option.var).grid(row=i, column=1)
-            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self._update_test_demo()), 'write', None))
+            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self.update_test_demo()), 'write', None))
                 
 
         angle_frame = tk.Frame(paramter_frame)
@@ -772,11 +772,11 @@ class CollimatorTest(TestPage):
             
             tk.Label(angle_frame, text=f'{option.display_name}:').grid(row=i, column=0)
             tk.Label(angle_frame, textvariable=option.var).grid(row=i, column=1)
-            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self._update_test_demo()), 'write', None))
+            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self.update_test_demo()), 'write', None))
         
         return paramter_frame
 
-    def _update_test_demo(self):
+    def update_test_demo(self):
 
         
         try:
@@ -874,7 +874,7 @@ class GantryTest(TestPage):
         results_page = CollimatorTestResultsPage(_root)
         TestPage.__init__(self, name, _root, robot, ls, opts, description=description, results_page=results_page)
     
-    def _default_settings(self):
+    def default_settings(self):
         section = 'linac.jaws'
         self.opts.add_option(section, 'x1', 10.0  , tk.DoubleVar() , display_name='X1', min_value=0.0, max_value=500.0, units='mm' , description='X1 length of light field at 100 cm')
         self.opts.add_option(section, 'x2', 10.0  , tk.DoubleVar() , display_name='X2', min_value=0.0, max_value=500.0, units='mm' , description='X2 length of light field at 100 cm')
@@ -915,7 +915,7 @@ class GantryTest(TestPage):
             
             tk.Label(jaw_frame, text=f'{option.display_name}:').grid(row=i, column=0)
             tk.Label(jaw_frame, textvariable=option.var).grid(row=i, column=1)
-            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self._update_test_demo()), 'write', None))
+            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self.update_test_demo()), 'write', None))
 
 
         path_frame = tk.Frame(paramter_frame)
@@ -927,7 +927,7 @@ class GantryTest(TestPage):
             
             tk.Label(path_frame, text=f'{option.display_name}:').grid(row=i, column=0)
             tk.Label(path_frame, textvariable=option.var).grid(row=i, column=1)
-            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self._update_test_demo()), 'write', None))
+            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self.update_test_demo()), 'write', None))
 
         angle_frame = tk.Frame(paramter_frame)
         angle_frame.grid(row=0, column=2) 
@@ -939,11 +939,11 @@ class GantryTest(TestPage):
             
             tk.Label(angle_frame, text=f'{option.display_name}:').grid(row=i, column=0)
             tk.Label(angle_frame, textvariable=option.var).grid(row=i, column=1)
-            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self._update_test_demo()), 'write', None))
+            self.traces.append((option.var, lambda option=option: option.var.trace_add('write', lambda *args: self.update_test_demo()), 'write', None))
 
         return paramter_frame
 
-    def _update_test_demo(self):
+    def update_test_demo(self):
         try:
             section = 'linac.jaws'
             x1 = self.opts.get(section, 'x1').value

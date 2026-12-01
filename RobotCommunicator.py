@@ -231,8 +231,6 @@ class RobotCom(RPC):
         acc = self.opts.get(section, 'acc').value
         ovl = self.opts.get(section, 'ovl').value
 
-        self.validate_next_pos(desc_pos + offset)
-
         if move_type == 'linear':
             funct = lambda: self.MoveL(
                         desc_pos=desc_pos,
@@ -311,7 +309,6 @@ class RobotCom(RPC):
         acc = self.opts.get(section, 'acc').value
         ovl = self.opts.get(section, 'ovl').value
 
-        self.validate_next_pos(desc_pos + self._internal_position)
         if move_type == 'linear':
             funct = lambda: self.MoveL(
                         desc_pos,
@@ -375,42 +372,6 @@ class RobotCom(RPC):
     _incriment_move = move_increment
     _joint_move     = move_joint
 
-    def create_path_only_coord(self, path:list[np.ndarray]):
-        updated_path = []
-
-        end_effector_angle = self.end_effector_angle
-        for movement in path:
-            movement_pos = []
-            for pos in movement:
-                rx = end_effector_angle[0]
-                ry = end_effector_angle[1]
-                rz = end_effector_angle[2]
-                movement_pos.append(np.array([*pos, rx, ry, rz]))
-
-            updated_path.append(movement_pos)
-
-        return updated_path
-
-    def precalculate_path(self, path:list[list[np.ndarray]]):
-        joint_path = []
-        joint_pos = self._get_joint_angles(True)
-        for movement in path:
-            movement_joint_pos = []
-            for pos in movement:
-                data = self.GetInverseKinRef(2, pos, joint_pos)
-                if isinstance(data, int):
-                    raise ConnectionError(f'Robot Not connected')
-                
-                ierr, joint_pos = data
-
-                if ierr:
-                    raise ValueError(f'Could not pre-calculate to point {pos}')
-                
-                movement_joint_pos.append(joint_pos)
-            joint_path.append(movement_joint_pos)
-
-        return joint_path
-
     def move_to_isocenter(self, in_thread=True):
         self.logger.info('Moving to isocenter')
         self.stop()
@@ -468,16 +429,6 @@ class RobotCom(RPC):
         self.isocenter = np.array([*desc_pos[:3],*self.end_effector_angle])
 
         self.logger.info(f'Setting Isocenter to {self.isocenter}')
-
-    def _update_connection(self):
-        self.logger.debug(f'Attempting to reconnect to Farino FR5')
-        while True:
-            if not self.is_conect:
-                self.reconnect()     
-            else:
-                self.logger.debug(f'Robot connection restored')
-                return 
-            time.sleep(5)
 
     def stop(self):
         while not self.action_queue.empty():
@@ -558,11 +509,6 @@ class RobotCom(RPC):
         # Return value from the movement function
         return return_var.get()
 
-    def validate_next_pos(self, pos):
-        return
-        jpos = self._get_joint_angles()
-        err, result = self.GetInverseKinHasSolution(2, pos, jpos)
-        assert result, f'Could not get inv calculation for pos: {pos} {result}'
 
     def _get_incriment_pos(self, dx=0.0, dy=0.0, dz=0.0, drx=0.0, dry=0.0, drz=0.0):
         desc_pos = self._get_tool_position()
