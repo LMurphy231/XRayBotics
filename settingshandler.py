@@ -22,6 +22,7 @@ class CreateToolTip(object):
         self.id = None
         self.tw = None
         self.label = None
+        
 
     def enter(self, event=None):
         self.schedule()
@@ -61,7 +62,10 @@ class CreateToolTip(object):
     def update_label(self, text):
         if self.label is not None:
             self.text = text
-            self.label.configure(text=self.text)
+            try:
+                self.label.configure(text=self.text)
+            except:
+                pass
 
     def hidetip(self):
         #tw = self.tw

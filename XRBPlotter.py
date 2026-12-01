@@ -374,6 +374,7 @@ class Plotter:
                     self._set_axis_limit(self.xmin, self.xmax, self.ymin, self.ymax, self.zmin, self.zmax)
         try:
             self.canvas.draw()
+            self.save_user_view()
         except BaseException as e:
             print(e)
         
@@ -421,8 +422,12 @@ class Plotter:
             self.zmin = (zmin if zmin is not None else self.ax.get_zlim()[0]) + center[2]
             self.zmax = (zmax if zmax is not None else self.ax.get_zlim()[1]) + center[2]
             self.ax.set_zlim(self.zmin, self.zmax)
-        
+        self.canvas.draw_idle()
+
     def _focus_view(self, x, y, z, x_dist, y_dist, z_dist):
+        self.save_user_view()
+        x_dist = max(x_dist if self._user_xmax - self._user_xmin < x_dist else self._user_xmax - self._user_xmin, 1)
+        y_dist = max(y_dist if self._user_ymax - self._user_ymin < y_dist else self._user_ymax - self._user_ymin, 1)
 
         xmin = x - x_dist/2
         xmax = x + x_dist/2
@@ -433,30 +438,18 @@ class Plotter:
         zmin = None
         zmax = None
         
-        if self._projection == '3d':
+        if self._projection == '3d' and z_dist is not None:
+            z_dist = max(z_dist if self._user_zmax - self._user_zmin < z_dist else self._user_zmax - self._user_zmin, 1)
             zmin = z - z_dist/2
             zmax = z + z_dist/2
 
-        abs_min = min([data for data in (xmin, ymin, zmin) if data is not None])
-        abs_max = max([data for data in (xmax, ymax, zmax) if data is not None])
 
-        x_min = xmin if abs(xmax - xmin) >= 1e-3 else  abs_min
-        y_min = ymin if abs(ymax - ymin) >= 1e-3 else  abs_min
-        if self._projection == '3d':
-            z_min = zmin if abs(zmax - zmin) >= 1e-3 else  abs_min
-
-        x_max = xmax if abs(xmax - xmin) >= 1e-3 else abs_max
-        y_max = ymax if abs(ymax - ymin) >= 1e-3 else abs_max
-        max_ = max(x_max, y_max)
-        min_ = min(x_min, y_min)
-        if self._projection == '3d':
-            z_max = zmax if abs(zmax - zmin) >= 1e-3 else abs_max
-            max_ = max(max_, z_max)
-            min_ = min(min_, z_min)
-        #self._set_axis_limit(x_min, x_max, y_min, y_max, z_min, z_max)
-        self._set_axis_limit(min_+x, max_+x, min_+y, max_+y, min_+z, max_+z)
+        self._set_axis_limit(xmin, xmax, ymin, ymax, zmin, zmax)
+        #self.ax.set_box_aspect([1, 1, 1])
+        self.canvas.draw_idle()
         self.save_user_view()
-        self.update(False)
+        
+        #self.update(False)
 
     def save_user_view(self):
         self._user_xmin = self.ax.get_xlim()[0]    
@@ -543,16 +536,16 @@ class Plotter:
         x, y, z = [np.array(data) for data in zip(*points)]
 
         origin_scatter, plot_line = self.lines.get(path_name, (None, None))
-        origin_scatter = self.scatter(*origin, existing_line=origin_scatter, label='Origin')
+        
         
         plot_line = self.plot(x, y, z, existing_line=plot_line, marker='.', label=label)[0]
-
+        origin_scatter = self.scatter(*origin, existing_line=origin_scatter, label='Origin', c=plot_line.get_color())
         self.lines[path_name] = (origin_scatter, plot_line)
-
+        
         xdist = (max(x)-min(x))*2
         ydist = (max(y)-min(y))*2
         zdist = (max(z)-min(z))*2
-        
+
         self._focus_view(*origin, xdist, ydist, zdist)
         self.canvas.draw_idle()
 
@@ -568,7 +561,15 @@ class Plotter:
         
         light_field_artist = self.plot_shape([p1, p2, p3, p4], existing_line=light_field_artist, label='Light Field', color='yellow', alpha=0.5)
 
+
+        xdist = max(p1[0], p2[0], p3[0], p4[0])  - min(p1[0], p2[0], p3[0], p4[0]) 
+        ydist = max(p1[1], p2[1], p3[1], p4[1])  - min(p1[1], p2[1], p3[1], p4[1]) 
+        zdist = max(p1[2], p2[2], p3[2], p4[2])  - min(p1[2], p2[2], p3[2], p4[2]) 
+        self._focus_view(*origin, xdist, ydist, zdist)
+        
+     
         self.lines['light field'] = light_field_artist
+        self.canvas.draw_idle()
 
     def _update_options(self, artist):
         artist_type = None

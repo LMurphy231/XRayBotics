@@ -217,7 +217,7 @@ class TestResultsPage(BasePage):
                     'right': -offset[3],
                     'front': offset[4],
                 }
-                found_angle = base_angle - grav_offset[inputs['side']]
+                found_angle = base_angle - grav_offset[inputs.get('side', 'left')]
             elif test_type == 'collimator':
                 found_angle = base_angle - offset[5]
             elif test_type == 'gantry':
@@ -350,6 +350,9 @@ class TestResultsPage(BasePage):
             self.plotter3d.clear()
             self.plotter2d.update()
             self.plotter3d.update()
+            if self.input_frame is not None:
+                self.input_frame.destroy()
+                self.input_frame = None
             return 
         
         test_type, test_name, raw_data, inputs, extra_data = self.loaded_results[selections[-1]]
@@ -801,7 +804,7 @@ class CollimatorTest(TestPage):
         points = LinacTests.create_collimator_test_path_points(self.robot, isocenter, x1, x2, y1, y2, w_umbra, l_umbra, gantry_angle, collimator_angle, couch_angle)
         self.plotter.display_light_field(x1, x2, y1, y2, gantry_angle, collimator_angle-couch_angle, isocenter)
         self.plotter.plot_path('Collimator Path', points, isocenter)
-        self.plotter._update()
+        self.plotter.update()
 
     def start(self):
         try:
@@ -962,12 +965,11 @@ class GantryTest(TestPage):
             couch_angle = self.opts.get(section, 'couch').value
         except:
             return
-        
         isocenter = self.robot.isocenter[:3]
         points = LinacTests.create_gantry_test_path_points(self.robot, isocenter, x1, x2, y1, y2, gantry_angle, collimator_angle, couch_angle, w_umbra, l_umbra, height)
         self.plotter.display_light_field(x1, x2, y1, y2, gantry_angle, collimator_angle, origin=isocenter)
         self.plotter.plot_path('Gantry Path', points, isocenter)
-        self.plotter._update()
+        self.plotter.update(autoscale=True)
 
     def start(self):
         try:

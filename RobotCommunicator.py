@@ -3,7 +3,6 @@ import threading
 import tkinter as tk
 import time
 import queue
-import socket
 
 import numpy as np
 
@@ -508,7 +507,6 @@ class RobotCom(RPC):
 
         # Return value from the movement function
         return return_var.get()
-
 
     def _get_incriment_pos(self, dx=0.0, dy=0.0, dz=0.0, drx=0.0, dry=0.0, drz=0.0):
         desc_pos = self._get_tool_position()
