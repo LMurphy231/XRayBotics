@@ -43,7 +43,6 @@ class CreateToolTip(object):
     def showtip(self, event=None):
         if self.tw is not None:
             return
-        print('showing')
         x = y = 0
         x, y, cx, cy = self.widget.bbox("insert")
         x += self.widget.winfo_rootx() + 25
@@ -69,7 +68,6 @@ class CreateToolTip(object):
         #self.tw= None
         
         if self.tw:
-            print('hiding')
             self.tw.destroy()
             self.tw = None
             self.label = None
@@ -115,11 +113,6 @@ class Option:
 
         assert self.values is None or value in self.values
 
-            
-
-
-
-
     def set_default(self):
         self._root.setdefault(self.section, {})
         self._root[self.section][self.name] = str(self.value)
@@ -155,7 +148,7 @@ class OptionDict(collections.UserDict):
         self.sections = set()
 
         super().__init__(defaults)
-        self.data: dict[str, Option]
+        self.data: dict[str, dict[str, Option]]
 
     def add_option(self, section, name, default, var:tk.Variable=None, values:list[str]=None, min_value:float=None, max_value:float=None, display_name=None, units=None, description=None):
 
@@ -164,53 +157,53 @@ class OptionDict(collections.UserDict):
             tk.DoubleVar: float,
             tk.StringVar: str,
         }
-        section_data = self._create_section(section) 
+        
+        self.data.setdefault(section, {})
+        
         self.sections.add(section)
-        if name not in section_data:
-            section_data[name] = Option(self._opts, section,  name, default, tk.Variable(), var_type=var_types.get(type(var), object), values=values, min_value=min_value, max_value=max_value, display_name=display_name, units=units, description=description, ini=self.ini)
-        section_data[name].load_user_default()
-        return section_data[name]
-    
+        if name not in self.data[section]:
+            self.data[section][name] = Option(self._opts, section,  name, default, tk.Variable(), var_type=var_types.get(type(var), object), values=values, min_value=min_value, max_value=max_value, display_name=display_name, units=units, description=description, ini=self.ini)
+        
+        self.data[section][name].load_user_default()
+
+        return self.data[section][name]
+
     def get(self, section, name):
-        section_data = self._get_section(section)
-        if name not in section_data:
+        if section not in self.data:
+            raise ValueError(f'Section does not exist "{section}"')
+        elif name not in self.data[section]:
             raise KeyError(f'Variable "{name}" not found in section "{section}"!')
-        return section_data[name]
+        return self.data[section][name]
 
     def options(self, section):
-        section_data = self._get_section(section)
-        return list(section_data.keys())
-    
-    def _get_section_list(self, section):
-        return section.split('.')
+        
+        if section not in self.data:
+            raise ValueError(f'Section does not exist "{section}"')
+        
+        return list(self.data[section].keys())
 
-    def _create_section(self, section):
-        sections = self._get_section_list(section)
-        section_data = self.data
-        for sect in sections:
-            section_data.setdefault(sect, {})
-            section_data = section_data[sect] 
-        return section_data
-    
-    def _get_section(self, section):
-        sections = self._get_section_list(section)
-        section_data = self.data
-        for sect in sections:
-            section_data = section_data[sect] 
-        if not isinstance(section_data, dict):
-            raise KeyError(f'Key "{section}" is not a section!')
-        return section_data
+    def _subsections(self, section):
+        for sect in self.data.keys():
+            if sect.startswith(section):
+                yield sect
 
-    def save(self, *sections):
+    def save(self, *sections, save_subsections=True):
         for section in sections:
-            section_data = self._get_section(section)
-            for section, option in self._section_options(section, section_data):
-                option.set_default()
+            
+            for sect in self._subsections(section):
+                if not save_subsections and sect != section:
+                    continue
+                for option in self.data[sect].values():
+                    option.set_default()
+
+            #for section, option in self._section_options(section, section_data):
+            #    option.set_default()
         if self.ini:
             with open(self.ini, 'w') as f:
                 self._opts.write(f)
 
     def _section_options(self, section, opt_dict):
+        
         for sect, obj in opt_dict.items():
             if isinstance(obj, (collections.UserDict, dict)):
                 data = self._section_options('.'.join([section, sect]), obj)
@@ -219,12 +212,36 @@ class OptionDict(collections.UserDict):
             else:
                 yield '.'.join([section, sect]), obj
 
+    def get_option_dict(self, *sections):
+        if not sections:
+            sections = list(self.data.keys())
+
+        def _get_section_list(section):
+                return section.split('.')
+        
+        def _create_section(option_dict, section):
+            sections = _get_section_list(section)
+            section_data = option_dict
+            for sect in sections:
+                section_data.setdefault(sect, {})
+                section_data = section_data[sect] 
+            return section_data
+        
+        option_dict = {}
+        for section in sections:
+            for sect in self._subsections(section):
+                section_data = _create_section(option_dict, sect)
+                for name, option in self.data[sect].items():
+                    section_data[name] = option
+
+        return option_dict
+
     def print(self):
         for section in self.sections:
-            #print(f'{section}:')
             for option in self.options(section):
                 opt = self.get(section, option)
                 print(f'{opt.display_name}:{opt.units}:{opt.description}')
+
 
 @dataclasses.dataclass
 class TreeColumn:
@@ -316,21 +333,23 @@ class OptionTree:
 
         self.sections_ids = {(): ''}
         self.vars = {}
+        opt_dict = self.opts.get_option_dict()
+        
         for section_key in self._displayed_sections:
-            opt_dict = self.opts
+            section_dict = opt_dict
             section = ''
             prev_id = ''
             set_section_key = section_key
 
             for section in section_key:
-                opt_dict = opt_dict[section]
+                section_dict = section_dict[section]
 
             if section:
                 prev_id =  self.tree.insert('', tk.END, text=section.capitalize(), open=open)
                 self.sections_ids[tuple([section,])] = prev_id
 
             prev_sections = []
-            add_section(opt_dict, prev_sections, set_section_key, prev_id)
+            add_section(section_dict, prev_sections, set_section_key, prev_id)
             
         self._update()
 
@@ -370,11 +389,7 @@ class OptionTree:
             widget.icursor(tk.END)
             widget.select_range(0, tk.END)
             
-
         widget.place(x=x, y=y, width=width, height=height)
-
-        
-
         widget.focus()
         
 

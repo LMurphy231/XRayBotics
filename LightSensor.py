@@ -85,12 +85,13 @@ class SensorManager:
     
 @contextmanager
 def open_labquest(exit_flag: threading.Event):
+    parent_process = multiprocessing.parent_process()
     try:
         ls = lq.LabQuest()
-        print(f'Trying to Open')
+        print(f'Trying to open labquest')
         state = ls.open()
         while state:
-            if exit_flag.is_set():
+            if exit_flag.is_set() or not parent_process.is_alive():
                 break
             ls = lq.LabQuest()
             state = ls.open()
@@ -106,6 +107,7 @@ def open_labquest(exit_flag: threading.Event):
         ls.close()
 
 def _lq_process(command_queue:multiprocessing.Queue, return_queue:multiprocessing.Queue, ready_flag:threading.Event, exit_flag: threading.Event, freq=5000):
+    parent = multiprocessing.parent_process()
     with open_labquest(exit_flag) as ls:
         if exit_flag.is_set():
             return
@@ -113,7 +115,7 @@ def _lq_process(command_queue:multiprocessing.Queue, return_queue:multiprocessin
         light_data = []
         time_data  = []
         ready_flag.set()
-        while multiprocessing.parent_process().is_alive():
+        while parent.is_alive() and not exit_flag.is_set():
             navg = 1
             if command is None or not command_queue.empty():
                 given = command_queue.get()

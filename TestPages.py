@@ -1392,3 +1392,5 @@ def alan_function(filename, index):
 #test_results = alan_function(r'TestData/Official Gravity/GravityTest1.xrb', 0)
 #for pos, distance, intensity in test_results[2]:
 #    print(pos, distance, intensity)
+
+

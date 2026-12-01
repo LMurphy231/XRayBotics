@@ -3,11 +3,11 @@ import threading
 import tkinter as tk
 import time
 import queue
+import socket
 
 import numpy as np
 
 from Robot import RPC
-from LightSensor import SensorManager
 import settingshandler as settings
 import XRBPlotter as plt
 
@@ -15,7 +15,6 @@ import XRBPlotter as plt
 class RobotCom(RPC):
     HOME = [90, -45, -135, -90, 90, 0]
     TOOL_RBASE = np.array([0, 180, 180])
-    #TOOL_RBASE = np.array([0, 180, 0])
     AXIS_LIMIT = [
         (-175, 175),
         (-265, 85),
@@ -39,9 +38,6 @@ class RobotCom(RPC):
         self.joint_logger = logging.getLogger('Joint Positions')
         
         self.opts = opts
-
-        # Doesnt always set back to true 
-        #self.is_conect = False
 
         self.plotters: list[plt.Plotter] = []
         self.lines   : list[tuple]       = []
@@ -73,11 +69,8 @@ class RobotCom(RPC):
     def startup(self, ip):
         self.logger.info('Connecting to Farino FR5')
         RPC.__init__(self, ip)
-        #self.offset_add("Gravity", drx = 10)
-        while not self.is_connected():
+        while not self.is_connected() and self.thread.is_alive():
             time.sleep(1)
-            #self.reconnect()
-        print('started')
         self.set_end_effector_frame()
         self.set_isocenter(self._get_tool_position())
 
@@ -87,11 +80,13 @@ class RobotCom(RPC):
         self.cur_tool = 2
 
         # Set tool coordinate frame to match the 
-        
-
         self.set_widget_statuses(True)
         
-        
+
+    def disconnect(self):
+        self.stop()
+        self.CloseRPC()
+
     def offset_add(self, reason, x=0.0, y=0.0, z=0.0, drx=0.0, dry=0.0, drz=0.0):
         """Add an offset to future movements"""
         self.offsets.append((reason, np.array([x, y, z, drx, dry, drz]))) 
@@ -154,13 +149,11 @@ class RobotCom(RPC):
             raise InterruptedError(f'{threading.current_thread().name} was interrupted.')
         
     def is_connected(self):
-        #return self.is_conect
         try:
-            err, err = self.GetSDKComState()
-            if err:
-                raise ConnectionError
-            return True
-        except:
+            err, state = self.GetSDKComState()
+            # err == 0 means the SDK call succeeded; state == 0 means normal communication
+            return err == 0 and state == 0
+        except Exception:
             return False
 
     def _check_stop_interrupt(self):

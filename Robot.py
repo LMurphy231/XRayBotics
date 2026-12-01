@@ -260,7 +260,7 @@ class RPC():
         thread.daemon = True
         thread.start()
         time.sleep(1)
-        print('here ', self.robot)
+        print(self.robot)
 
 
         try:

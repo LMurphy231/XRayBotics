@@ -22,13 +22,6 @@ if os.path.basename(sys.executable) == 'pythonw.exe':
     sys.stdout = open(os.devnull, 'w')
     sys.stderr = open(os.devnull, 'w')
 
-# Styles
-def _create_styles(root):
-    style = ttk.Style()
-    #style.theme_use("clam")
-    style.configure('Warning.TButton', bordercolor="#FF0000", lightcolor='red', background="white",)
-    style.configure('Default.TButton', background="white",)
-
 INI = 'xrb.ini'
 class GUILogHandler(logging.Handler):
     def __init__(self, level):
@@ -72,7 +65,6 @@ class GUI:
         self.name = name
         self._root.title(name)
         self.settings_window = None
-        _create_styles(self._root)
 
         # Load options
         self.opts = settings.OptionDict(INI)
@@ -89,6 +81,7 @@ class GUI:
         self.ls.close()
 
     def _on_close(self):
+        self.robot.disconnect()
         self.ls.close()
         self._root.destroy()
 
@@ -460,10 +453,6 @@ class GUI:
         text.config(state=tk.NORMAL)
         text.delete('1.0', tk.END)
         _write_to_textbox(text, '\n'.join([item[-1] for item in all_text if item[1] >= level]))
-
-def verify_vars(funct:object, vars):
-    pass
-
     
 def _write_to_textbox(textbox:tk.Text, message, endswith='\n', end_state=tk.DISABLED):
     is_at_bottom = textbox.yview()[1] >= 1.0
