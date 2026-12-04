@@ -335,13 +335,13 @@ def create_gantry_test_path_points(fr5: RC.RobotCom, est_isocenter: np.ndarray,
     field_width: float = y1 + y2
 
     # Define path to move in based on extra umbras
-    length: float = field_length + 2*w_umbra
-    width: float = field_width - 2*l_umbra #* l_umbra #abs(2*l_umbra-1)
+    length: float = abs(field_length + 2*w_umbra)
+    width: float = abs(height - 2*l_umbra) #* l_umbra #abs(2*l_umbra-1)
 
     #est_isocenter = est_isocenter + np.array([0.0, 0.0, y1+umbra/2])
     
     #basis_points: list = paths.basis_plane_calculate_four_points(est_isocenter, length, height, dy=height/2) # Liam's old code
-    basis_points: list = paths.basis_plane_calculate_four_points(est_isocenter, length, width, dy=-height/2)
+    basis_points: list = paths.basis_plane_calculate_four_points(est_isocenter, length, width, dy=-width/2)
 
     # Get axis offsets found from previous tests
     rx_offset, ry_offset, rz_offset = fr5.offset[3:] # Floats
