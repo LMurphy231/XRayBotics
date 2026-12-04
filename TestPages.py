@@ -76,6 +76,7 @@ class TestResultsPage(BasePage):
         self.type = type_.lower()
         self.kwargs = kwargs
         self.input_frame = None
+        self.showing_test_comparison = threading.Event()
         self.lines = {}
         self.current_results = None
         self.loaded_results = []
@@ -133,7 +134,7 @@ class TestResultsPage(BasePage):
         self.close_button.grid(row=0, column=2, sticky=tk.NE)
         self.close_button.configure(command=lambda: test_page._toggle_results(False))
     
-    def update(self, test_type, test_name, raw_data, inputs, extra_data):
+    def update(self, test_type, test_name, raw_data, inputs, extra_data, test_id=''):
         self.current_results = (test_type, test_name, raw_data, inputs, extra_data)
 
         self.plotter_frame.configure(text=f'{test_type.capitalize()} Results Graph')
@@ -151,7 +152,7 @@ class TestResultsPage(BasePage):
         for i, movement_results in enumerate(raw_data):
             position, distance, intensities = map(list, zip(*movement_results))
             
-            label = f'Movement {i}'
+            label = f'Movement {i}' + (f' - {test_id}' if test_id else '')
             self.lines[label+'2d'] = self.plotter2d.plot(distance, intensities, label=label, marker='o', existing_line=self.lines.get(label+'2d', None))[0]
 
             x, y, z = map(list, zip(*position))
@@ -176,20 +177,20 @@ class TestResultsPage(BasePage):
 
             if self.show_edge_var.get():
                 rise1, fall1, c1 = zip(*notable_data_3d)
-                label='Rise'
+                label='Rise' + (f' - {test_id}' if test_id else '')
                 self.lines[label] = self.plotter3d.scatter(*zip(*rise1), marker = 'x', s=100, c='orange', label=label, existing_line=self.lines.get(label, None))
-                label='Fall'  
+                label='Fall' + (f' - {test_id}' if test_id else '')
                 self.lines[label] = self.plotter3d.scatter(*zip(*fall1), marker = 'x', s=100, c='pink'  , label=label, existing_line=self.lines.get(label, None))
-                label='Center'
+                label='Center' + (f' - {test_id}' if test_id else '')
                 self.lines[label] = self.plotter3d.scatter(*zip(*c1)   , marker = 'x', s=100, c='red'   , label=label, existing_line=self.lines.get(label, None))
 
             rise1, fall1, c1 = zip(*notable_data_2d)
             for i, (x, center, intensity) in enumerate(zip(zip(rise1, fall1), c1, intensities)):
-                label = f'Edges {i}'
+                label = f'Edges {i}' + (f' - {test_id}' if test_id else '')
                 self.lines[label] = self.plotter2d.plot(x, intensity, marker = 'x', markersize=10, label=f'Edges {i}', linewidth=0.0, existing_line=self.lines.get(label, None))[0]
                 self.lines[label].set_visible(self.show_edge_var.get())
 
-                label = f'Center {i}'
+                label = f'Center {i}' + (f' - {test_id}' if test_id else '')
                 self.lines[label] = self.plotter2d.axvline(center, linestyle='--', label=label, existing_line=self.lines.get(label, None))
                 self.lines[label].set_visible(self.show_center_var.get())
 
@@ -302,6 +303,7 @@ class TestResultsPage(BasePage):
 
     def _create_comparison_frame(self, frame:tk.Frame):
         comparison_frame = tk.Frame(frame)
+        tk.Button(comparison_frame, command=self._display_multiple_tests, text='Compare Tests').pack(expand=True, fill=tk.X)
         return comparison_frame
     
     def _create_plotter_frame(self, frame:tk.Frame):
@@ -345,6 +347,14 @@ class TestResultsPage(BasePage):
         
         selections = event.widget.curselection()
 
+        if self.showing_test_comparison.is_set():
+            self.showing_test_comparison.clear()
+            self.plotter2d.clear()
+            self.plotter3d.clear()
+            self.plotter2d.update()
+            self.plotter3d.update()
+
+
         if not selections:
             self.plotter2d.clear()
             self.plotter3d.clear()
@@ -358,6 +368,43 @@ class TestResultsPage(BasePage):
         test_type, test_name, raw_data, inputs, extra_data = self.loaded_results[selections[-1]]
         
         self.update(test_type, test_name, raw_data, inputs, extra_data)
+
+    def _display_multiple_tests(self):
+        window = tk.Toplevel(takefocus=True)
+        tk.Label(window, text='Select Tests to save').grid(row=0, column=0, sticky=tk.NSEW)
+        window.grab_set()
+
+        user_exit = tk.BooleanVar(value=True)
+
+        test_selection_widget = tk.Listbox(window, selectmode=tk.MULTIPLE, exportselection=False)
+        test_selection_widget.grid(row=1, column=0, sticky=tk.NSEW)
+
+        for test in self.loaded_results:
+            test_selection_widget.insert(tk.END, test[1])
+
+        tests = []
+        def on_destroy():
+            tests.extend([self.loaded_results[index] for index in test_selection_widget.curselection()])
+            user_exit.set(False)
+            window.destroy()
+
+
+        tk.Button(window, text='View', command=on_destroy).grid(sticky=tk.NSEW)
+
+
+        window.wait_window()
+       
+        if user_exit.get():
+            return
+        
+        self.showing_test_comparison.set()
+        self.plotter2d.clear()
+        self.plotter3d.clear()
+        self.plotter2d.update()
+        self.plotter3d.update()
+
+        for i, test in enumerate(tests):
+            self.update(*test, test_id=test[1] + str(i))
 
     def _prompt_save_window(self):
         window = tk.Toplevel(takefocus=True)

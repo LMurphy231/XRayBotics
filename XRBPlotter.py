@@ -409,7 +409,6 @@ class Plotter:
         self.ax.legend(handles, labels)
         self.canvas.draw_idle()   
 
-
     def _set_axis_limit(self, xmin=None, xmax=None, ymin=None, ymax=None, zmin=None, zmax=None, center=[0.0,0.0,0.0]):
         self.xmin = (xmin if xmin is not None else self.ax.get_xlim()[0]) + center[0]
         self.xmax = (xmax if xmax is not None else self.ax.get_xlim()[1]) + center[0]

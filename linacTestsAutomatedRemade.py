@@ -97,8 +97,9 @@ def gravity_test_automated(fr5: RC.RobotCom, ls: lq.SensorManager, x: float, y: 
             fr5.offset_add("Gravity", dry = -dr_offset)  # Store offset for angle needed to adjust about x to align robot z-axis with true z-axis (gravity)  
     
     except BaseException as e:
-        print(f'ERROR IN GRAVITY TEST: {e}')
-    atl_logger.info('GRAVITY TEST AUTOMATED COMPLETED')
+        atl_logger.error(f'ERROR IN GRAVITY TEST: {e}')
+
+    atl_logger.info('GRAVITY TEST COMPLETED')
     return grav_test_scan_data#, dr_offset
 
 def collimator_test_automated(fr5: RC.RobotCom, ls: lq.SensorManager, x: float, y: float, z: float, 
@@ -140,11 +141,11 @@ def collimator_test_automated(fr5: RC.RobotCom, ls: lq.SensorManager, x: float, 
         fr5.offset_add("collimator", drz = collimator_angle -  drz - dr_offset)  # Store offset for angle needed to adjust about x to align robot z-axis with true z-axis (gravity)  
     
     except BaseException as e:
-        print(f'ERROR IN COLLIMATOR TEST: {e}')
+        atl_logger.error(f'ERROR IN COLLIMATOR TEST: {e}')
 
     #dr_offset, peaks = dp.calculate_gravity_angle(coll_test_scan_data, "collimator") # Offset negative theta: CW
     #fr5.offset_add("Collimator", drz = dr_offset)
-    
+    atl_logger.info('COLLIMATOR TEST COMPLETED')
     return coll_test_scan_data#, dr_offset
 
 def gantry_test_automated(fr5: RC.RobotCom, ls:lq.SensorManager, x, y, z, x1:float, x2:float, y1:float, y2:float, 
@@ -191,7 +192,7 @@ def gantry_test_automated(fr5: RC.RobotCom, ls:lq.SensorManager, x, y, z, x1:flo
         fr5.offset_add("gantry", dry = gantry_angle - dr_offset)  # Store offset for angle needed to adjust about x to align robot z-axis with true z-axis (gravity)  
         
     except BaseException as e:
-        print(f'ERROR IN GANTRY TEST: {e}')
+        atl_logger.error(f'ERROR IN GANTRY TEST: {e}')
     
     atl_logger.info('GANTRY TEST AUTOMATED COMPLETED')
     return gantry_test_scan_data#, dr_offset, peaks

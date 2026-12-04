@@ -31,6 +31,7 @@ class SensorManager:
         end_thread_var = tk.BooleanVar(value=False)
         if not self.ready_flag.is_set():
             window = tk.Toplevel()
+            
             window.protocol("WM_DELETE_WINDOW", lambda: window.destroy() if end_thread_var.get() else None)
             tk.Label(window, text=f'LabQuest not connected!\nWaiting to connect').grid()
             tk.Button(window, text='Stop Test', command=lambda: end_thread_var.set(True)).grid()

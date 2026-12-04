@@ -73,15 +73,12 @@ class RobotCom(RPC):
         self.set_end_effector_frame()
         self.set_isocenter(self._get_tool_position())
 
-        
-
         # Change current tool
         self.cur_tool = 2
 
         # Set tool coordinate frame to match the 
         self.set_widget_statuses(True)
         
-
     def disconnect(self):
         self.stop()
         self.CloseRPC()
@@ -213,8 +210,6 @@ class RobotCom(RPC):
         acc: Acceleration - default: 100.0
         '''
         self._check_stop_interrupt()
-        #self.set_end_effector_frame()
-        #self.SingularAvoidStart(1, 0, 0, 10)
         self.set_end_effector_frame()
 
         desc_pos = self._get_tool_position()
@@ -435,12 +430,11 @@ class RobotCom(RPC):
         self.StopMove()
 
     def _prompt_error_window(self, funct:object, event:threading.Event, pos:np.ndarray, errorcode=None):
-        
         pkg = self.GetRobotRealTimeState()
         state = self.GetRobotEmergencyStopState()
         # Create popup window
         window = tk.Toplevel()
-
+        
         # Block commands to the main program until this window is closed
         window.grab_set()
 
@@ -448,28 +442,16 @@ class RobotCom(RPC):
         return_var = tk.Variable(value=errorcode)
         tk.Label(window, text=f'An error occured while trying to run a movement command!\nError code: {errorcode}\nRobot needs to powercycle: {state}').grid(row=0, column=0, sticky=tk.NSEW, columnspan=5)
 
-        def retry(pos):
-            return -1
-            result = -1
-            try:
-                if pos is not None:
-                    jpos = self._get_joint_angles()
-                    err, result = self.GetInverseKinHasSolution(2, pos, jpos)
-                    
-                    if result:
-                        
-                        joint_pos = self._invk(*pos)
-
-                        self._clear_error()
-                        result = self.move_joint(joint_pos)
-            except:
-                pass
-            return result 
+        def retry(funct):
+            result = funct()
+            if isinstance(result, (tuple, list)):
+                return result[-1]
+            return result
 
         try_again_button = tk.Button(window, text='Retry', state=tk.DISABLED, command=lambda: 
                                      (
                                     try_again_button.configure(state=tk.DISABLED),
-                                    return_var.set(funct()),
+                                    return_var.set(retry(funct())),
                                         (clear_error_button.configure(state=tk.NORMAL), try_again_button.configure(state=tk.DISABLED))
                                         if return_var.get() else 
                                         (clear_error_button.configure(state=tk.DISABLED), window.destroy()), 

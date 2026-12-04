@@ -114,7 +114,7 @@ def light_scan(ls:lq.SensorManager, Navg: int = 5):
     Scan light intensity using the light sensor (LabQuest)
     Returns the light intensity value
     '''
-    
+
     light_intensity: float
     _, light_intensity = ls.read(Navg)
 
